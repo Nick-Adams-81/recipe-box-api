@@ -254,7 +254,6 @@ def register():
 
 @app.post("/login")
 def login():
-    print("HIT /login")
     data = request.get_json()
     email = data.get("email")
     password = data.get("password")
