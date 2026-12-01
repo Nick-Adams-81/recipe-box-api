@@ -27,10 +27,13 @@ class TestingConfig(Config):
 class ProductionConfig(Config):
     pass
 
-DATABASE = "recipes.db"
-
 env_path = Path(__file__).parent / ".env"
 load_dotenv(dotenv_path=env_path)
+
+db_name = os.environ.get("DB_NAME")
+if not db_name:
+    raise RuntimeError("db_name environment variable is required")
+DATABASE = db_name
 
 def create_app(config_name="development"):
     app = Flask(__name__)
@@ -43,7 +46,7 @@ def create_app(config_name="development"):
 
     config_class = config_classes[config_name]
     app.config.from_object(config_class)
-    
+
     JWT_SECRET = os.environ.get("JWT_SECRET")
     print(f"Debug JWT_SECRET in app.py: {JWT_SECRET}")
     if not JWT_SECRET:
