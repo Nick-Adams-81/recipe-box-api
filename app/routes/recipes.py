@@ -3,30 +3,28 @@ import sqlite3
 from flask import  g, jsonify, request
 from app.auth_helpers import token_required, recipe_to_dict
 from app.db import get_db
+from app.services.recipe_service import get_all_recipes, get_recipe_by_id, create_recipe_for_user
 
 recipes_bp = Blueprint("recipes", __name__)
 
-@recipes_bp.get("/")
-def hello():
-    return jsonify({"message": "Recipe Box API", "recipes": "/recipes"})
+# @recipes_bp.get("/")
+# def hello():
+#     return jsonify({"message": "Recipe Box API", "recipes": "/recipes"})
 
 
 @recipes_bp.get("/")
 @token_required
 def list_recipes():
-    rows = get_db().execute("SELECT * FROM recipes ORDER BY id").fetchall()
-    return jsonify([recipe_to_dict(r) for r in rows])
-    
+    recipes = get_all_recipes()
+    return jsonify(recipes)
+
 @recipes_bp.get("/<int:recipe_id>")
 @token_required
 def get_recipe(recipe_id):
-    db = get_db()
     user_id = g.user_id
     role = g.role
 
-    row = db.execute(
-        "SELECT * FROM recipes WHERE id = ?", (recipe_id,)
-    ).fetchone()
+    row = get_recipe_by_id(recipe_id)
 
     if row is None:
         return jsonify({"error": "recipe not found"}), 404
@@ -44,28 +42,12 @@ def create_recipe():
     data = request.get_json(silent=True)
     if not data or not data.get("title") or not data.get("ingredients"):
         return jsonify({"error": "title and ingredients are required"}), 400
-    db = get_db()
 
     user_id = g.user_id
+    row = create_recipe_for_user(user_id, data)
 
-    try:
-        cur = db.execute(
-            "INSERT INTO recipes (title, ingredients, instructions, is_public, owner_id)"
-            " VALUES (?, ?, ?, ?, ?)",
-            (
-                data["title"],
-                data["ingredients"],
-                data.get("instructions", ""),
-                1 if data.get("is_public", True) else 0,
-                user_id
-            ),
-        )
-        db.commit()
-    except sqlite3.IntegrityError:
-        return jsonify({"error": "a recipe with that title already exists"}), 409
-    row = db.execute(
-        "SELECT * FROM recipes WHERE id = ?", (cur.lastrowid,)
-    ).fetchone()
+    if row is None:
+        return jsonify({"error": "A recipe with that title already exists"}), 409
     return jsonify(recipe_to_dict(row)), 201
     
 @recipes_bp.patch("/<int:recipe_id>")
