@@ -14,12 +14,16 @@ import jwt
 from dotenv import load_dotenv
 from pathlib import Path
 from functools import wraps
+from app.routes.auth import auth_bp
+from app.routes.recipes import recipes_bp
+from app.db import get_db
 
 class Config:
     DEBUG = False
 
 class DevelopmentConfig(Config):
     DEBUG = True
+    DATABASE = "recipes.db"
 
 class TestingConfig(Config):
     DEBUG = False 
@@ -34,6 +38,7 @@ db_name = os.environ.get("DB_NAME")
 if not db_name:
     raise RuntimeError("db_name environment variable is required")
 DATABASE = db_name
+
 
 def create_app(config_name="development"):
     app = Flask(__name__)
@@ -51,13 +56,7 @@ def create_app(config_name="development"):
     print(f"Debug JWT_SECRET in app.py: {JWT_SECRET}")
     if not JWT_SECRET:
         raise RuntimeError("JWT_SECRET is not set")
-
-    def get_db():
-        if "db" not in g:
-            g.db = sqlite3.connect(DATABASE)
-            g.db.row_factory = sqlite3.Row
-            g.db.execute("PRAGMA foreign_keys = ON")
-        return g.db
+    app.config["JWT_SECRET"] = JWT_SECRET
 
 
     @app.teardown_appcontext
@@ -231,64 +230,8 @@ def create_app(config_name="development"):
             return jsonify({"error": "recipe not found"}), 404
         return "", 204
     
-    @app.post("/register")
-    def register():
-        data = request.get_json() or {}
-        email = data.get("email")
-        password = data.get("password")
-
-        if not email or not password:
-            return {"error": "email and password are required"}, 400
-
-        db = get_db()
-        password_hash = generate_password_hash(password)
-        try:
-            db.execute(
-                "INSERT INTO users (email, password_hash) VALUES (?, ?)",
-                (email, password_hash)
-            )
-            db.commit()
-        except sqlite3.IntegrityError:
-            return {"error": "account with that email already exists"}, 409
-
-        return {"email": email}, 201
     
-    @app.post("/login")
-    def login():
-        data = request.get_json()
-        email = data.get("email")
-        password = data.get("password")
-
-        if not email or not password:
-            return {"error": "email and password are required"}, 400
-        
-        db = get_db()
-
-        user = db.execute(
-            "SELECT id, email, password_hash, role FROM users WHERE email = ?",
-            (email,)
-        ).fetchone()
-
-        if user is None:
-            return {"error": "Invalid credentials"}, 401
-        if not check_password_hash(user["password_hash"], password):
-            return {"error": "Invalid credentials"}, 401
-        
-        user_id = user["id"]
-
-        payload = {
-            "sub": str(user_id),
-            "role": user["role"],
-            "exp": datetime.now(timezone.utc) + timedelta(hours=1)
-        }
-        print(f"LOGIN PAYLOAD: {payload}")
-
-        token = jwt.encode(payload, JWT_SECRET, algorithm="HS256")
-
-        return {
-            "id": user_id,
-            "email": user["email"],
-            "token": token
-        }, 200
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(recipes_bp, url_prefix="/recipes")
 
     return app
