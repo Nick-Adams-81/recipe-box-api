@@ -6,6 +6,7 @@ import jwt
 from dotenv import load_dotenv
 from pathlib import Path
 from app.db import get_db
+from app.services.auth_service import register_user, login_user, get_current_user_from_token
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -20,20 +21,13 @@ def register():
 
     if not email or not password:
         return {"error": "email and password are required"}, 400
-
-    db = get_db()
-    password_hash = generate_password_hash(password)
-    try:
-        db.execute(
-            "INSERT INTO users (email, password_hash) VALUES (?, ?)",
-            (email, password_hash)
-        )
-        db.commit()
-    except sqlite3.IntegrityError:
-        return {"error": "account with that email already exists"}, 409
-
-    return {"email": email}, 201
     
+    success, error_code = register_user(email, password)
+
+    if not success and error_code == "email_exists":
+        return {"error": "account with that email already exists"}, 409
+    return {"email": email}, 201
+
 @auth_bp.post("/login")
 def login():
     data = request.get_json()
@@ -42,32 +36,23 @@ def login():
 
     if not email or not password:
         return {"error": "email and password are required"}, 400
-        
-    db = get_db()
+    
+    success, user_info, error_code = login_user(email, password)
 
-    user = db.execute(
-        "SELECT id, email, password_hash, role FROM users WHERE email = ?",
-        (email,)
-    ).fetchone()
-
-    if user is None:
+    if not success and error_code == "invalid_credentials":
         return {"error": "Invalid credentials"}, 401
-    if not check_password_hash(user["password_hash"], password):
+    return user_info, 200
+
+@auth_bp.get("/me")
+def get_me():
+    auth_header = request.headers.get("Authorization", "")
+
+    if not auth_header.startswith("Bearer "):
+        return {"error": "Missing or invalid authorization header"}, 401
+    
+    token = auth_header.split(" ", 1)[1].strip()
+    success, user, error_code = get_current_user_from_token(token)
+
+    if not success:
         return {"error": "Invalid credentials"}, 401
-        
-    user_id = user["id"]
-
-    payload = {
-        "sub": str(user_id),
-        "role": user["role"],
-        "exp": datetime.now(timezone.utc) + timedelta(hours=1)
-    }
-
-    JWT_SECRET = current_app.config["JWT_SECRET"]
-    token = jwt.encode(payload, JWT_SECRET, algorithm="HS256")
-
-    return {
-        "id": user_id,
-        "email": user["email"],
-        "token": token
-    }, 200
+    return user, 200
