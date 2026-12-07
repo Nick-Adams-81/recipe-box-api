@@ -28,10 +28,10 @@ def get_recipe(recipe_id):
 
     if row is None:
         return jsonify({"error": "recipe not found"}), 404
-    if row["is_public"] == 1:
+    if row.is_public == 1:
         return jsonify(recipe_to_dict(row))
 
-    if row["owner_id"] != user_id and role != "admin":
+    if row.owner_id != user_id and role != "admin":
         return jsonify({"error": "forbidden: you do not own this recipe"}), 403
     return jsonify(recipe_to_dict(row))
 

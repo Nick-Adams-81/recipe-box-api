@@ -1,18 +1,18 @@
 from app.db import get_db
 from app.auth_helpers import recipe_to_dict
 import sqlite3
+from app.models import Recipe
 
 def get_all_recipes():
-    db = get_db()
-    rows = db.execute("SELECT * FROM recipes ORDER BY id").fetchall()
-    return [recipe_to_dict(r) for r in rows]
+    # db = get_db()
+    # rows = db.execute("SELECT * FROM recipes ORDER BY id").fetchall()
+    # return [recipe_to_dict(r) for r in rows]
+    recipes = Recipe.query.order_by(Recipe.id).all()
+    return [recipe_to_dict(r) for r in recipes]
 
-def get_recipe_by_id(id):
-    db = get_db()
-    row = db.execute(
-        "SELECT * FROM recipes WHERE id = ?", (id,)
-    ).fetchone()
-    return row
+def get_recipe_by_id(recipe_id):
+    recipe = Recipe.query.filter_by(id=recipe_id).first()
+    return recipe
 
 def create_recipe_for_user(user_id, data):
     db = get_db()

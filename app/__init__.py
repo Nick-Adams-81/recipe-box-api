@@ -11,7 +11,10 @@ from dotenv import load_dotenv
 from pathlib import Path
 from app.routes.auth import auth_bp
 from app.routes.recipes import recipes_bp
+from app.extensions import db
 
+BASE_DIR = Path(__file__).resolve().parent.parent
+INSTANCE_DIR = BASE_DIR / "instance"
 
 class Config:
     DEBUG = False
@@ -19,11 +22,11 @@ class Config:
 
 class DevelopmentConfig(Config):
     DEBUG = True
-    DATABASE = "recipes.db"
+    DATABASE = str(INSTANCE_DIR / "recipes.db")
 
 class TestingConfig(Config):
     DEBUG = False
-    DATABASE = "recipes_test.db"
+    DATABASE = str(INSTANCE_DIR / "recipes_test.db")
 
 class ProductionConfig(Config):
     pass
@@ -40,6 +43,10 @@ def create_app(config_name="development"):
 
     config_class = config_classes[config_name]
     app.config.from_object(config_class)
+
+    app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{app.config['DATABASE']}"
+
+    db.init_app(app)
 
 
     @app.teardown_appcontext
