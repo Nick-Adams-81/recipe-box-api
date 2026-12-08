@@ -1,11 +1,6 @@
-from flask import Blueprint, request, current_app
-import sqlite3
-from werkzeug.security import generate_password_hash, check_password_hash
-from datetime import datetime, timedelta, timezone
-import jwt
+from flask import Blueprint, request
 from dotenv import load_dotenv
 from pathlib import Path
-from app.db import get_db
 from app.services.auth_service import register_user, login_user, get_current_user_from_token
 
 auth_bp = Blueprint("auth", __name__)
