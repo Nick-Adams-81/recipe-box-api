@@ -6,12 +6,10 @@ That is the point: you will add both, lesson by lesson, in Units 2 and 3.
 """
 
 from flask import Flask, g
-import os
-from dotenv import load_dotenv
 from pathlib import Path
 from app.routes.auth import auth_bp
 from app.routes.recipes import recipes_bp
-from app.extensions import db
+from app.extensions import db, migrate
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 INSTANCE_DIR = BASE_DIR / "instance"
@@ -47,7 +45,7 @@ def create_app(config_name="development"):
     app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{app.config['DATABASE']}"
 
     db.init_app(app)
-
+    migrate.init_app(app, db)
 
     @app.teardown_appcontext
     def close_db(exception):

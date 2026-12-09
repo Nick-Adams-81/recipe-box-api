@@ -34,11 +34,11 @@ def get_recipe(recipe_id):
     if row is None:
         return jsonify({"error": "recipe not found"}), 404
     if row.is_public == 1:
-        return jsonify(recipe_to_dict(row))
+        return jsonify(recipe_to_dict(row)), 200
 
-    if row.owner_id != user_id and role != "admin":
+    if row.owner.id != user_id and role != "admin":
         return jsonify({"error": "forbidden: you do not own this recipe"}), 403
-    return jsonify(recipe_to_dict(row))
+    return jsonify(recipe_to_dict(row)), 200
 
 @recipes_bp.post("/")
 @token_required

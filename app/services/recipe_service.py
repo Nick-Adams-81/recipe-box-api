@@ -1,6 +1,7 @@
 from app.extensions import db
 from app.auth_helpers import recipe_to_dict
 from app.models import Recipe
+from sqlalchemy.exc import IntegrityError
 
 def get_all_recipes():
     # db = get_db()
@@ -39,12 +40,12 @@ def create_recipe_for_user(user_id, data):
         ingredients = data["ingredients"],
         instructions = data.get("instructions", ""),
         is_public = 1 if data.get("is_public", True) else 0,
-        owner_id = user_id
     )
+    recipe.owner_id = user_id
     try:
         db.session.add(recipe)
         db.session.commit()
-    except Exception:
+    except IntegrityError:
         db.session.rollback()
         return None
     return recipe
