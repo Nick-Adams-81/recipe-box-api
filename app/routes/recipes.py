@@ -1,5 +1,5 @@
 from flask import Blueprint
-# import sqlite3
+from app.extensions import cache
 from flask import  g, jsonify, request
 from app.auth_helpers import token_required, recipe_to_dict
 # from app.db import get_db
@@ -19,6 +19,7 @@ recipes_bp = Blueprint("recipes", __name__)
 
 @recipes_bp.get("/")
 @token_required
+@cache.cached(timeout=180)
 def list_recipes():
     recipes = get_all_recipes()
     return jsonify(recipes)

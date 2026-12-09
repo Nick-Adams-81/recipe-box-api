@@ -15,5 +15,6 @@ class Recipe(db.Model):
     ingredients = db.Column(db.String, nullable=False)
     instructions = db.Column(db.String, nullable=False, default="")
     is_public = db.Column(db.Integer, nullable=False, default=1)
+    cook_time = db.Column(db.Integer, nullable=True)
     owner_id = db.Column(db.Integer, db.ForeignKey("users.id"),nullable=False)
     owner = db.relationship("User", back_populates="recipes")

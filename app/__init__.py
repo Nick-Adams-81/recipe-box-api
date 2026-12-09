@@ -9,14 +9,17 @@ from flask import Flask, g
 from pathlib import Path
 from app.routes.auth import auth_bp
 from app.routes.recipes import recipes_bp
-from app.extensions import db, migrate
+from app.extensions import db, migrate, cache
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 INSTANCE_DIR = BASE_DIR / "instance"
+TEST_MIGRATIONS_DB = INSTANCE_DIR / "recipes_migrations_test.db"
 
 class Config:
     DEBUG = False
     JWT_SECRET = "helloworld12345"
+    CACHE_TYPE = "SimpleCache"
+    CACHE_DEFAULT_TIMEOUT = 60
 
 class DevelopmentConfig(Config):
     DEBUG = True
@@ -46,6 +49,7 @@ def create_app(config_name="development"):
 
     db.init_app(app)
     migrate.init_app(app, db)
+    cache.init_app(app)
 
     @app.teardown_appcontext
     def close_db(exception):
