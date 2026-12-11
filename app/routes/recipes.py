@@ -7,8 +7,10 @@ from app.services.recipe_service import (get_all_recipes,
                                          get_recipe_by_id, 
                                          create_recipe_for_user, 
                                          update_recipe_for_user, 
-                                         delete_recipe_for_user
+                                         delete_recipe_for_user,
+                                         set_recipe_rating
                                          )
+from app.extensions import limiter
 
 recipes_bp = Blueprint("recipes", __name__)
 
@@ -54,6 +56,7 @@ def create_recipe():
 
     if row is None:
         return jsonify({"error": "A recipe with that title already exists"}), 409
+    cache.clear()
     return jsonify(recipe_to_dict(row)), 201
     
 @recipes_bp.patch("/<int:recipe_id>")
@@ -144,3 +147,33 @@ def delete_recipe(recipe_id):
         # if cur.rowcount == 0:
         #     return jsonify({"error": "recipe not found"}), 404
         # return "", 204
+
+@recipes_bp.put("/<int:recipe_id>/rating")
+@token_required
+@limiter.limit("5 per minute")
+def add_recipe_rating(recipe_id):
+    user_id = g.user_id
+
+    data = request.get_json(silent=True) or {}
+    rating = data.get("rating")
+    comments = data.get("comments")
+
+    if rating is None:
+         return jsonify({"error": "rating is required"}), 400
+    
+    recipe = set_recipe_rating(user_id, recipe_id, rating, comments)
+    return jsonify(recipe_to_dict(recipe, user_id)), 200
+
+@recipes_bp.get("/debug/recipes/<int:recipe_id>/ratings")
+@token_required
+def debug_recipe_ratings(recipe_id):
+    from app.models import Rating
+    rows = Rating.query.filter_by(recipe_id=recipe_id).all()
+    return jsonify([
+        {"id": r.id, "recipe_id": r.recipe_id, "owner_id": r.owner_id, "rating": r.rating}
+        for r in rows
+    ])
+
+
+
+

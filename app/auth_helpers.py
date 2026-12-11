@@ -26,7 +26,23 @@ def token_required(f):
         return f(*args, **kwargs)
     return decorated
 
-def recipe_to_dict(row):
+def recipe_to_dict(row, user_id=None):
+    ratings = row.ratings
+    rating_count = len(ratings)
+    average_rating = None
+    my_rating = None
+
+    if rating_count > 0:
+        total = sum(r.rating for r in ratings)
+        average_rating = total / rating_count
+
+    if user_id is not None:
+        for r in ratings:
+            if r.owner_id == user_id:
+                my_rating = r.rating
+                break 
+
+
     return {
         "id": row.id,
         "title": row.title,
@@ -34,5 +50,8 @@ def recipe_to_dict(row):
         "instructions": row.instructions,
         "is_public": bool(row.is_public),
         "cook_time": row.cook_time,
-        "owner_id": row.owner_id
+        "owner_id": row.owner_id,
+        "average_rating": average_rating,
+        "rating_count": rating_count,
+        "my_rating": my_rating
     }

@@ -2,13 +2,17 @@ from flask import Blueprint, request
 from dotenv import load_dotenv
 from pathlib import Path
 from app.services.auth_service import register_user, login_user, get_current_user_from_token
+from app.extensions import limiter
+
 
 auth_bp = Blueprint("auth", __name__)
 
 env_path = Path(__file__).parent / ".env"
 load_dotenv(dotenv_path=env_path)
 
+
 @auth_bp.post("/register")
+@limiter.limit("3 per minute")
 def register():
     data = request.get_json() or {}
     email = data.get("email")
@@ -23,7 +27,9 @@ def register():
         return {"error": "account with that email already exists"}, 409
     return {"email": email}, 201
 
+
 @auth_bp.post("/login")
+@limiter.limit("3/minute")
 def login():
     data = request.get_json()
     email = data.get("email")

@@ -9,7 +9,7 @@ from flask import Flask, g
 from pathlib import Path
 from app.routes.auth import auth_bp
 from app.routes.recipes import recipes_bp
-from app.extensions import db, migrate, cache
+from app.extensions import db, migrate, cache, limiter
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 INSTANCE_DIR = BASE_DIR / "instance"
@@ -50,6 +50,7 @@ def create_app(config_name="development"):
     db.init_app(app)
     migrate.init_app(app, db)
     cache.init_app(app)
+    limiter.init_app(app)
 
     @app.teardown_appcontext
     def close_db(exception):

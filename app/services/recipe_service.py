@@ -1,6 +1,6 @@
 from app.extensions import db
 from app.auth_helpers import recipe_to_dict
-from app.models import Recipe
+from app.models import Recipe, Rating
 from sqlalchemy.exc import IntegrityError
 
 def get_all_recipes():
@@ -74,3 +74,26 @@ def delete_recipe_for_user(user_id, recipe_id):
     db.session.delete(recipe)
     db.session.commit()
     return True
+
+def set_recipe_rating(user_id, recipe_id, rating, comments=None):
+    recipe = Recipe.query.get(recipe_id)
+    if recipe is None:
+        raise ValueError("Recipe not found")
+    rating_row = Rating.query.filter_by(
+        recipe_id=recipe_id,
+        owner_id=user_id
+    ).first()
+
+    if rating_row is None:
+        rating_row = Rating(
+            recipe_id=recipe_id,
+            owner_id=user_id
+        )
+
+    rating_row.rating = rating
+    rating_row.comments = comments
+
+    db.session.add(rating_row)
+    db.session.commit()
+
+    return recipe
