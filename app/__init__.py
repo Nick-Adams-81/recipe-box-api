@@ -20,6 +20,7 @@ class Config:
     JWT_SECRET = "helloworld12345"
     CACHE_TYPE = "SimpleCache"
     CACHE_DEFAULT_TIMEOUT = 60
+    SLOW_SERVICE_BASE_URL = "http://127.0.0.1:5001"
 
 class DevelopmentConfig(Config):
     DEBUG = True

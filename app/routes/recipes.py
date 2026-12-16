@@ -1,4 +1,4 @@
-from flask import Blueprint
+from flask import Blueprint, current_app
 from app.extensions import cache
 from flask import  g, jsonify, request
 from app.auth_helpers import token_required, recipe_to_dict
@@ -11,6 +11,9 @@ from app.services.recipe_service import (get_all_recipes,
                                          set_recipe_rating
                                          )
 from app.extensions import limiter
+import asyncio
+import httpx
+import time
 
 recipes_bp = Blueprint("recipes", __name__)
 
@@ -175,5 +178,15 @@ def debug_recipe_ratings(recipe_id):
     ])
 
 
+@recipes_bp.get("/async-test")
+async def async_test():
+    base_url = current_app.config["SLOW_SERVICE_BASE_URL"]
+    async with httpx.AsyncClient(base_url=base_url) as client:
+        response1 = client.get("/nutrition/rice")
+        response2 = client.get("/nutrition/rice")
+        response3 = client.get("/nutrition/rice")
 
-
+        responses = await asyncio.gather(response1, response2, response3)
+    return jsonify({
+         "results": [r.text for r in responses]
+    })

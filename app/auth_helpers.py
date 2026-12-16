@@ -1,4 +1,3 @@
-
 from flask import g, jsonify, request, current_app
 import jwt
 from functools import wraps
